@@ -61,6 +61,11 @@ export default class FolderTocPlugin extends Plugin {
       return;
     }
 
+    if (targetFiles.some(file => !this.app.metadataCache.getFileCache(file))) {
+      new Notice("Obsidian is still indexing these notes. Try again in a moment.");
+      return;
+    }
+
     const sortedFiles = this.sortFiles(folder, targetFiles);
 
     const lines: string[] = [`# ${tocTitle}`, ""];
@@ -69,7 +74,7 @@ export default class FolderTocPlugin extends Plugin {
       const display = this.formatNoteDisplay(folder, file);
       lines.push(`- [[${this.toLinkPath(file)}|${display}]]`);
 
-      const headings = await this.extractHeadings(file);
+      const headings = this.extractHeadings(file);
       for (const heading of headings) {
         const indent = "\t".repeat(Math.max(1, heading.level));
         const headingTarget = `${this.toLinkPath(file)}#${heading.text}`;
@@ -179,28 +184,16 @@ export default class FolderTocPlugin extends Plugin {
     return Number.parseInt(num, 10);
   }
 
-  private async extractHeadings(file: TFile): Promise<Heading[]> {
-    const content = await this.app.vault.cachedRead(file);
-    const regex = /^(#{1,6})\s+(.+)$/gm;
-    const headings: Heading[] = [];
+  /**
+   * Relies on Obsidian's own index rather than on the raw text, so that `# comments` inside
+   * code blocks, properties or `%% comments %%` are never mistaken for headings.
+   */
+  private extractHeadings(file: TFile): Heading[] {
     const maxDepth = this.clampHeadingDepth(this.settings.maxHeadingDepth);
-
-    let match: RegExpExecArray | null;
-    while ((match = regex.exec(content)) !== null) {
-      const hashes = match[1];
-      const headingText = match[2];
-      if (!hashes || !headingText) {
-        continue;
-      }
-
-      const level = hashes.length;
-      if (level > maxDepth) {
-        continue;
-      }
-      headings.push({level, text: headingText.trim()});
-    }
-
-    return headings;
+    const headings = this.app.metadataCache.getFileCache(file)?.headings ?? [];
+    return headings
+      .map(({level, heading}) => ({level, text: heading.trim()}))
+      .filter(({level, text}) => level <= maxDepth && text !== "");
   }
 
   private clampHeadingDepth(depth: number): number {

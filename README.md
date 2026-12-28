@@ -4,7 +4,7 @@ Un plugin Obsidian pour générer ou rafraîchir, en un clic droit, une note de 
 
 ## Fonctionnalités
 - Clic droit sur un dossier > **Generate TOC** : crée ou met à jour la note (titre par défaut `Table of content`).
-- Liste tous les fichiers Markdown du dossier (hors exclusions) et leurs titres H1–H6 avec indentation par onglets.
+- Liste tous les fichiers Markdown du dossier (hors exclusions) et leurs titres H1–H6 avec indentation par onglets. Les `# commentaires` des blocs de code ne sont pas pris pour des titres.
 - Command palette : **Generate TOC for active file's folder**.
 - Exclusions par motifs simples (ex. `img`, `assets`).
 
